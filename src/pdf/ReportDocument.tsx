@@ -7,10 +7,9 @@
 import { Document, Image, Line, Page, Polygon, Rect, StyleSheet, Svg, Text, View, G } from '@react-pdf/renderer';
 import type { Client, CompanySettings, PlaneMeasure, Report } from '../types';
 import { BALANCING_LABEL, ROTOR_LABEL, STATUS_LABEL } from '../types';
-import { angularVelocity, planeStatus, reductionPct, residualPctOfTolerance, usesTwoPlanes, overallStatus } from '../lib/calc';
+import { planeStatus, reductionPct, residualPctOfTolerance, usesTwoPlanes, overallStatus } from '../lib/calc';
 import { fmtDate, fmtNum } from '../lib/format';
 import { ROTOR_H, ROTOR_W, rotorShapes } from '../lib/rotor';
-import { ruleDescription } from '../lib/tolerance';
 
 const INK = '#2a3543';
 const BRAND = '#ee8131';
@@ -148,7 +147,6 @@ function Legend() {
 export function ReportDocument({ r, client, settings, assets }: { r: Report; client: Client | null; settings: CompanySettings; assets: PdfAssets }) {
   const two = usesTwoPlanes(r.tipo_balanceamento);
   const planes = [{ name: 'P1 Esquerdo', m: r.p1 }, ...(two ? [{ name: 'P2 Direito', m: r.p2 }] : [])];
-  const omega = angularVelocity(r.rpm_trabalho, settings.pi_modo);
   const manuals = (['p1', 'p2'] as const).filter((k) => (k === 'p1' || two) && r[k].tolerancia_manual);
   const overall = overallStatus(r.p1, r.p2, two);
   const main = assets.photos.find((p) => p.principal) ?? assets.photos[0];
@@ -232,35 +230,6 @@ export function ReportDocument({ r, client, settings, assets }: { r: Report; cli
             )}
           </View>
         )}
-
-        {/* Especificações */}
-        <View style={s.section} wrap={false}>
-          <Text style={s.sTitle}>Especificações técnicas</Text>
-          <View style={[s.kpiRow, { marginBottom: 6 }]}>
-            {[
-              ['Rotação de trabalho', `${n(r.rpm_trabalho, 0)} RPM`],
-              ['Rotação de ensaio', `${n(r.rpm_ensaio, 0)} RPM`],
-              ['Peso do rotor', `${n(r.peso_kg)} kg`],
-              ['Grau de qualidade', `G ${n(r.grau_g)}`],
-            ].map(([k, v]) => (
-              <View key={k} style={s.kpi}><Text style={s.label}>{k}</Text><Text style={s.kpiVal}>{v}</Text></View>
-            ))}
-          </View>
-          <KV cols={4} items={[
-            ['Potência', `${n(r.potencia_cv)} CV`],
-            ['Raio de correção P1', `${n(r.raio_p1)} mm`],
-            ['Raio de correção P2', two ? `${n(r.raio_p2)} mm` : '—'],
-            ['Velocidade angular w', `${n(omega, 4)} rad/s`],
-            ['Distância A', `${n(r.dist_a)} mm`],
-            ['Distância B', `${n(r.dist_b)} mm`],
-            ['Distância C', `${n(r.dist_c)} mm`],
-            ['Norma', r.norma],
-          ]} />
-          <Text style={s.note}>
-            Desbalanceamento residual admissível U = G × M ÷ w = {n(r.u_residual, 2)} g·mm, com w = RPM × 2 × {settings.pi_modo === 'exato' ? 'pi' : '3,14'} ÷ 60.
-            {'  '}Tolerância por plano T = fração de U ÷ raio de correção. {ruleDescription(r)}
-          </Text>
-        </View>
 
         {/* Geometria */}
         <View style={s.section} wrap={false}>
