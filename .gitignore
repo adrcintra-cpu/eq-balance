@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.env.local
+*.log
+.DS_Store
+
+# EQ Balance
+_to_delete
+*.tgz
+.env.*
+!.env.example
