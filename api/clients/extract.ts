@@ -1,5 +1,5 @@
 /** Função serverless da Vercel — leitura de documentos para importação de clientes. */
-import { handleClientExtract } from '../../server/clients/extract';
+import { handleClientExtract } from '../../server/clients/extract.js';
 
 export const config = { maxDuration: 90 };
 

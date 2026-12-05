@@ -4,7 +4,7 @@
  * A chave do provedor e o service role ficam apenas no servidor.
  */
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { defaultModel, type ProviderConfig } from './providers';
+import { defaultModel, type ProviderConfig } from './providers.js';
 
 export type Env = (key: string) => string | undefined;
 

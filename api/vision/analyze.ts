@@ -4,7 +4,7 @@
  *   VISION_PROVIDER, VISION_API_KEY, VISION_MODEL, VISION_RATE_LIMIT_PER_HOUR,
  *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
  */
-import { handleVisionAnalyze } from '../../server/vision/handler';
+import { handleVisionAnalyze } from '../../server/vision/handler.js';
 
 export const config = { maxDuration: 60 };
 

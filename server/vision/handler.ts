@@ -9,10 +9,10 @@
 import {
   PHOTO_KINDS, VISION_JSON_SCHEMA, sanitizeModelOutput,
   type VisionImageInput, type VisionKnowledgeItem, type VisionRequest, type VisionResponse, type VisionValidatedExample,
-} from '../../src/vision/schema';
-import { SYSTEM_PROMPT, USER_INSTRUCTION, buildContext } from './prompt';
-import { callProvider, ProviderError } from '../ai/providers';
-import { bytesOfBase64, err, isBase64, isImageMime, isResult, prepareAi, signatureMatches, type Env, type HandlerInput, type HandlerOptions, type HandlerResult } from '../ai/common';
+} from '../../src/vision/schema.js';
+import { SYSTEM_PROMPT, USER_INSTRUCTION, buildContext } from './prompt.js';
+import { callProvider, ProviderError } from '../ai/providers.js';
+import { bytesOfBase64, err, isBase64, isImageMime, isResult, prepareAi, signatureMatches, type Env, type HandlerInput, type HandlerOptions, type HandlerResult } from '../ai/common.js';
 
 export type { Env, HandlerInput, HandlerOptions, HandlerResult };
 

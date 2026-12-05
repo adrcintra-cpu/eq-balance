@@ -2,7 +2,7 @@
  * Extração de dados cadastrais de clientes a partir de documentos (PDF ou imagem).
  * Compartilhado entre frontend e backend.
  */
-import type { Confidence } from '../vision/schema';
+import type { Confidence } from '../vision/schema.js';
 
 export interface ExtractedClient {
   razao_social: string | null;

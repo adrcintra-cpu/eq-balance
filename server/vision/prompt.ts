@@ -1,4 +1,4 @@
-import type { VisionKnowledgeItem, VisionValidatedExample } from '../../src/vision/schema';
+import type { VisionKnowledgeItem, VisionValidatedExample } from '../../src/vision/schema.js';
 
 export const SYSTEM_PROMPT = `Você é um assistente especialista em identificação visual de componentes industriais para a Equilíbrio Preditiva, empresa de manutenção preditiva e balanceamento de rotores.
 

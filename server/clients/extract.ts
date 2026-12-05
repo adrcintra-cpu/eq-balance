@@ -3,9 +3,9 @@
  * cadastrais dos clientes encontrados, no formato ClientExtractOutput.
  * Nada é gravado aqui: o operador confere a prévia antes de cadastrar.
  */
-import { CLIENT_EXTRACT_SCHEMA, sanitizeClientExtract, type ClientExtractRequest, type ClientExtractResponse } from '../../src/clients/extractSchema';
-import { callProvider, ProviderError } from '../ai/providers';
-import { bytesOfBase64, err, isBase64, isImageMime, isResult, prepareAi, signatureMatches, type Env, type HandlerInput, type HandlerOptions, type HandlerResult } from '../ai/common';
+import { CLIENT_EXTRACT_SCHEMA, sanitizeClientExtract, type ClientExtractRequest, type ClientExtractResponse } from '../../src/clients/extractSchema.js';
+import { callProvider, ProviderError } from '../ai/providers.js';
+import { bytesOfBase64, err, isBase64, isImageMime, isResult, prepareAi, signatureMatches, type Env, type HandlerInput, type HandlerOptions, type HandlerResult } from '../ai/common.js';
 
 const MAX_BYTES = 3.2 * 1024 * 1024; // corpo da requisição na Vercel: 4,5 MB (base64)
 
