@@ -12,6 +12,8 @@ export interface ReportFilter {
 /** Contrato único: implementado pelo modo demonstrativo e pelo Supabase. */
 export interface DataApi {
   mode: 'demo' | 'supabase';
+  /** cliente Supabase compartilhado (área do cliente); ausente no modo demonstrativo */
+  raw?: unknown;
 
   // autenticação
   getSessionProfile(): Promise<Profile | null>;
@@ -56,6 +58,7 @@ export interface DataApi {
   // usuários
   listProfiles(): Promise<Profile[]>;
   setRole(id: string, role: Role): Promise<void>;
+  setActive(id: string, ativo: boolean): Promise<void>;
 
   // EQ Vision
   /** token para o endpoint do servidor (null no modo demonstrativo) */

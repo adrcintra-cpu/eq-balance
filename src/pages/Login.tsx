@@ -13,7 +13,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  if (profile) return <Navigate to="/" replace />;
+  if (profile) return <Navigate to={profile.role === 'cliente' ? '/cliente' : '/'} replace />;
 
   const go = async (e?: string) => {
     setLoading(true);

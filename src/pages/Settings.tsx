@@ -61,6 +61,15 @@ export default function Settings() {
     setProfiles((l) => l.map((x) => (x.id === p.id ? { ...x, role } : x)));
     toast('ok', 'Permissão atualizada.');
   };
+  const changeActive = async (p: Profile, ativo: boolean) => {
+    if (p.id === profile?.id) return toast('error', 'Você não pode bloquear o próprio usuário.');
+    try {
+      await api.setActive(p.id, ativo);
+      setProfiles((l) => l.map((x) => (x.id === p.id ? { ...x, ativo } : x)));
+      toast('ok', ativo ? 'Acesso liberado.' : 'Usuário bloqueado.');
+    } catch (e) { toast('error', (e as Error).message); }
+  };
+  const staff = profiles.filter((p) => p.role !== 'cliente');
 
   return (
     <>
@@ -157,11 +166,19 @@ export default function Settings() {
 
         <Card title={<span className="flex items-center gap-2"><Users className="h-4 w-4 text-brand-500" />Usuários e permissões</span>} className="xl:col-span-2">
           <ul className="divide-y divide-ink-100">
-            {profiles.map((p) => (
+            {staff.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
-                <div className="min-w-0 flex-1"><p className="font-medium text-ink-900">{p.nome}</p><p className="text-xs text-ink-500">{p.email}</p></div>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium text-ink-900">{p.nome}{!p.ativo && <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">Aguardando liberação / bloqueado</span>}</p>
+                  <p className="text-xs text-ink-500">{p.email}</p>
+                </div>
                 {isAdmin ? (
-                  <Select className="w-44" value={p.role} onChange={(v) => changeRole(p, v)} options={[{ value: 'admin', label: 'Administrador' }, { value: 'operator', label: 'Operador' }]} />
+                  <>
+                    <Select className="w-44" value={p.role} onChange={(v) => changeRole(p, v)} options={[{ value: 'admin', label: 'Administrador' }, { value: 'operator', label: 'Operador' }]} />
+                    {p.id !== profile?.id && (
+                      <Button size="sm" variant={p.ativo ? 'secondary' : 'primary'} onClick={() => changeActive(p, !p.ativo)}>{p.ativo ? 'Bloquear' : 'Liberar acesso'}</Button>
+                    )}
+                  </>
                 ) : <span className="text-sm text-ink-500">{p.role === 'admin' ? 'Administrador' : 'Operador'}</span>}
               </li>
             ))}
@@ -169,7 +186,7 @@ export default function Settings() {
           <div className="mt-4 rounded-lg bg-ink-50 p-4 text-sm text-ink-600">
             <p className="flex items-center gap-2 font-semibold text-ink-800"><ShieldCheck className="h-4 w-4" />Perfis</p>
             <p className="mt-1"><b>Administrador:</b> configurações, usuários, aprovação/reprovação, exclusões. <b>Operador:</b> cria e edita relatórios, clientes e equipamentos e envia para conferência.</p>
-            <p className="mt-1">{isDemo ? 'No modo demonstrativo, troque de perfil saindo e entrando novamente.' : 'Novos usuários: convide pelo painel do Supabase (Authentication → Users → Invite). Entram como Operador.'}</p>
+            <p className="mt-1">{isDemo ? 'No modo demonstrativo, troque de perfil saindo e entrando novamente.' : 'Novos usuários da equipe: crie pelo painel do Supabase (Authentication → Users → Add user). Eles entram como Operador e só acessam depois que você clicar em "Liberar acesso" aqui. Contatos de clientes são convidados na ficha de cada cliente (Área do cliente) e não aparecem nesta lista.'}</p>
           </div>
         </Card>
       </div>

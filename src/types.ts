@@ -1,4 +1,4 @@
-export type Role = 'admin' | 'operator';
+export type Role = 'admin' | 'operator' | 'cliente';
 export type ReportStatus = 'rascunho' | 'aguardando' | 'aprovado' | 'reprovado';
 export type BalancingType = 'estatico' | 'dinamico' | 'estatico_momento' | 'estatico_dinamico';
 export type RotorConfig = 'entre_mancais' | 'balanco_duplo' | 'balanco_esquerda' | 'balanco_direita';

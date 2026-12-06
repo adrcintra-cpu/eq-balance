@@ -311,6 +311,9 @@ export function createDemoApi(): DataApi {
     async setRole(id: string, role: Role) {
       write(K.profiles, profiles().map((p) => (p.id === id ? { ...p, role } : p)));
     },
+    async setActive(id: string, ativo: boolean) {
+      write(K.profiles, profiles().map((p) => (p.id === id ? { ...p, ativo } : p)));
+    },
 
     // ---------- EQ Vision ----------
     async getAccessToken() {

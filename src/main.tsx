@@ -19,11 +19,30 @@ const VisionPage = lazy(() => import('./vision/VisionPage'));
 const VisionAdmin = lazy(() => import('./vision/VisionAdmin'));
 const ImportClients = lazy(() => import('./clients/ImportClients'));
 import NewReport from './pages/NewReport';
+const PortalHome = lazy(() => import('./portal/PortalPages').then((m) => ({ default: m.PortalHome })));
+const PortalLogin = lazy(() => import('./portal/PortalPages').then((m) => ({ default: m.PortalLogin })));
+const PortalAccess = lazy(() => import('./portal/PortalPages').then((m) => ({ default: m.PortalAccess })));
+
+function Blocked() {
+  const { profile, signOut } = useApp();
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-ink-50 p-6">
+      <div className="max-w-md rounded-2xl bg-white p-8 shadow-card ring-1 ring-ink-100">
+        <h1 className="text-xl font-bold text-ink-900">Acesso aguardando liberação</h1>
+        <p className="mt-2 text-sm text-ink-600">Olá, {profile?.nome}. Seu usuário ({profile?.email}) foi criado, mas ainda precisa ser liberado por um administrador em <b>Configurações → Usuários</b>.</p>
+        <button type="button" className="mt-6 text-sm font-semibold text-brand-600 hover:underline" onClick={() => void signOut()}>Sair</button>
+      </div>
+    </div>
+  );
+}
 
 function Protected({ children }: { children: React.ReactNode }) {
   const { profile, ready } = useApp();
   if (!ready) return <Spinner />;
   if (!profile) return <Navigate to="/login" replace />;
+  // usuários de clientes só usam a área do cliente
+  if (profile.role === 'cliente') return <Navigate to="/cliente" replace />;
+  if (!profile.ativo) return <Blocked />;
   return <>{children}</>;
 }
 
@@ -35,6 +54,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           <Suspense fallback={<Spinner />}>
             <Routes>
               <Route path="/login" element={<Login />} />
+              <Route path="/cliente" element={<PortalHome />} />
+              <Route path="/cliente/entrar" element={<PortalLogin />} />
+              <Route path="/cliente/acesso" element={<PortalAccess />} />
               <Route element={<Protected><Layout /></Protected>}>
                 <Route index element={<Dashboard />} />
                 <Route path="relatorios" element={<Reports />} />

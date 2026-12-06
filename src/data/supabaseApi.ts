@@ -81,6 +81,7 @@ export function createSupabaseApi(url: string, key: string): DataApi {
 
   const api: DataApi = {
     mode: 'supabase',
+    raw: sb,
 
     async getSessionProfile() {
       const { data } = await sb.auth.getSession();
@@ -93,7 +94,7 @@ export function createSupabaseApi(url: string, key: string): DataApi {
       if (!p) throw new Error('Perfil não encontrado.');
       if (!p.ativo) {
         await sb.auth.signOut();
-        throw new Error('Usuário desativado. Fale com o administrador.');
+        throw new Error('Seu acesso ainda não foi liberado (ou foi bloqueado). Peça ao administrador para liberar em Configurações → Usuários.');
       }
       return p;
     },
@@ -267,6 +268,9 @@ export function createSupabaseApi(url: string, key: string): DataApi {
     },
     async setRole(id, role: Role) {
       fail((await sb.from('profiles').update({ role }).eq('id', id)).error);
+    },
+    async setActive(id, ativo) {
+      fail((await sb.from('profiles').update({ ativo }).eq('id', id)).error);
     },
 
     // ---------- EQ Vision ----------

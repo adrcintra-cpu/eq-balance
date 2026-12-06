@@ -2,12 +2,16 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { handleVisionAnalyze } from './server/vision/handler';
 import { handleClientExtract } from './server/clients/extract';
+import { handlePortalInvite, handlePortalLogin, handlePortalNotify } from './server/portal/handlers';
 import type { Env, HandlerInput, HandlerOptions, HandlerResult } from './server/ai/common';
 
 type Handler = (i: HandlerInput, e: Env, o?: HandlerOptions) => Promise<HandlerResult>;
 const ROUTES: Record<string, Handler> = {
   '/api/vision/analyze': handleVisionAnalyze,
   '/api/clients/extract': handleClientExtract,
+  '/api/portal/login': handlePortalLogin,
+  '/api/portal/invite': handlePortalInvite,
+  '/api/portal/notify': handlePortalNotify,
 };
 
 /**

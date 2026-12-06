@@ -136,7 +136,8 @@ export default function ReportWizard() {
     if (semJust) { setStep(4); return toast('error', `Ajuste manual em ${semJust.toUpperCase()} sem justificativa.`); }
     if ((r.status === 'aprovado' || r.status === 'reprovado') && !canApprove) return toast('error', 'Somente administradores aprovam ou reprovam relatórios.');
     const saved = await persist(true, r.status === 'aprovado' && !r.data_aprovacao ? { data_aprovacao: new Date().toISOString() } : {});
-    if (saved) { toast('ok', `Relatório ${saved.numero} salvo.`); nav(`/relatorios/${saved.id}`); }
+    // aprovado → a tela do relatório publica automaticamente na área do cliente e avisa os contatos
+    if (saved) { toast('ok', `Relatório ${saved.numero} salvo.`); nav(`/relatorios/${saved.id}`, { state: { publicar: saved.status === 'aprovado' } }); }
   };
 
   return (

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Copy, GitBranch, Loader2, Lock, Pencil, Trash2 } from 'lucide-react';
 import { api } from '../data';
 import { useApp } from '../context';
@@ -12,6 +12,7 @@ import { ruleDescription } from '../lib/tolerance';
 import { RotorSvg } from '../report/RotorSvg';
 import { PlaneSummary, ResultsChart, StatusPill } from '../report/Results';
 import { ShareButtons } from '../pdf/ShareButtons';
+import { PublicationPanel } from '../portal/PublicationPanel';
 
 function Img({ p }: { p: Photo }) {
   const [u, setU] = useState('');
@@ -22,6 +23,7 @@ function Img({ p }: { p: Photo }) {
 export default function ReportView() {
   const { id } = useParams();
   const nav = useNavigate();
+  const location = useLocation();
   const { settings, isAdmin } = useApp();
   const { toast, confirm } = useFeedback();
   const { data, loading } = useLoad(async () => {
@@ -82,6 +84,7 @@ export default function ReportView() {
       <Card className="mb-6" title="Relatório PDF">
         <ShareButtons report={r} phone={client?.whatsapp} />
         {locked && <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-500"><Lock className="h-3.5 w-3.5" />Relatório aprovado: dados originais preservados. Alterações geram nova revisão.</p>}
+        <PublicationPanel report={r} auto={!!(location.state as { publicar?: boolean } | null)?.publicar} />
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-3">

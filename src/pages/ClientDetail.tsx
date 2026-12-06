@@ -7,6 +7,7 @@ import { ClientForm, EquipmentForm } from '../components/forms';
 import { fmtDate } from '../lib/format';
 import { useApp } from '../context';
 import type { Equipment } from '../types';
+import { ClientPortalCard } from '../portal/ClientPortalCard';
 
 export default function ClientDetail() {
   const { id } = useParams();
@@ -72,6 +73,7 @@ export default function ClientDetail() {
         </Card>
 
         <div className="space-y-6 lg:col-span-2">
+          <ClientPortalCard client={c} />
           <Card title={`Equipamentos (${data.equipments.length})`} action={<Button size="sm" variant="secondary" icon={<Plus className="h-4 w-4" />} onClick={() => { setEqEdit(null); setEqOpen(true); }}>Adicionar</Button>}>
             {data.equipments.length === 0 ? <Empty icon={<Wrench className="h-6 w-6" />} title="Nenhum equipamento" /> : (
               <ul className="-my-2 divide-y divide-ink-100">
