@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { createContext, useCallback, useContext, useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { AlertTriangle, CheckCircle2, Info, Loader2, X, XCircle } from 'lucide-react';
 import { fmtNum, parseNum } from '../lib/format';
@@ -122,9 +123,9 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   );
 }
 
-export function Stat({ label, value, unit, icon, tone }: { label: string; value: ReactNode; unit?: string; icon?: ReactNode; tone?: 'brand' | 'ok' | 'warn' }) {
-  return (
-    <div className="card p-4">
+export function Stat({ label, value, unit, icon, tone, to, hint }: { label: string; value: ReactNode; unit?: string; icon?: ReactNode; tone?: 'brand' | 'ok' | 'warn'; to?: string; hint?: string }) {
+  const body = (
+    <>
       <div className="flex items-center justify-between">
         <span className="text-[13px] font-medium text-ink-500">{label}</span>
         <span className={cx('rounded-md p-1.5', tone === 'brand' ? 'bg-brand-50 text-brand-600' : tone === 'ok' ? 'bg-ok-50 text-ok-700' : tone === 'warn' ? 'bg-amber-50 text-amber-700' : 'bg-ink-50 text-ink-500')}>{icon}</span>
@@ -133,7 +134,14 @@ export function Stat({ label, value, unit, icon, tone }: { label: string; value:
         <span className="num text-[28px] font-semibold leading-none text-ink-900">{value}</span>
         {unit && <span className="text-sm text-ink-400">{unit}</span>}
       </div>
-    </div>
+    </>
+  );
+  if (!to) return <div className="card p-4">{body}</div>;
+  return (
+    <Link to={to} title={hint ?? `Ver ${label.toLowerCase()}`}
+      className="card group block p-4 transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400">
+      {body}
+    </Link>
   );
 }
 

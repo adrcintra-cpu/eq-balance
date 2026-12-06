@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Archive, ArchiveRestore, Copy, Eye, FileText, Pencil, Plus, Search } from 'lucide-react';
 import { api } from '../data';
 import { Button, Empty, PageHeader, Select, Spinner, StatusBadge, TextInput, useFeedback, useLoad } from '../components/ui';
@@ -7,18 +6,31 @@ import { fmtDate } from '../lib/format';
 import { STATUS_LABEL, type ReportStatus } from '../types';
 import { ShareButtons } from '../pdf/ShareButtons';
 
+type StatusFilter = ReportStatus | 'emitidos' | 'pendentes' | '';
+
 export default function Reports() {
   const nav = useNavigate();
   const { toast, confirm } = useFeedback();
-  const [q, setQ] = useState('');
-  const [status, setStatus] = useState<ReportStatus | ''>('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [archived, setArchived] = useState(false);
+  // Filtros ficam na URL: os cartões do painel abrem esta tela já filtrada (ex.: ?status=pendentes).
+  const [sp, setSp] = useSearchParams();
+  const param = (k: string) => sp.get(k) ?? '';
+  const setParam = (k: string) => (v: string) => setSp((p) => { const n = new URLSearchParams(p); if (v) n.set(k, v); else n.delete(k); return n; }, { replace: true });
+  const q = param('q'), status = param('status') as StatusFilter, from = param('de'), to = param('ate');
+  const archived = sp.get('arquivados') === '1';
+  const setQ = setParam('q'), setStatus = setParam('status'), setFrom = setParam('de'), setTo = setParam('ate');
+  const setArchived = (v: boolean) => setParam('arquivados')(v ? '1' : '');
   const { data, loading, reload } = useLoad(async () => {
-    const [reports, clients] = await Promise.all([api.listReports({ q, status, from, to, archived }), api.listClients()]);
+    const group = status === 'emitidos' || status === 'pendentes';
+    const [all, clients] = await Promise.all([
+      api.listReports({ q, status: group ? '' : status, from, to, archived }),
+      api.listClients(),
+    ]);
+    const reports = status === 'emitidos' ? all.filter((r) => r.status !== 'rascunho')
+      : status === 'pendentes' ? all.filter((r) => r.status === 'rascunho' || r.status === 'aguardando')
+      : all;
     return { reports, clients };
   }, [q, status, from, to, archived]);
+  const hasFilter = !!(q || status || from || to);
 
   const clientName = (id: string | null) => {
     const c = data?.clients.find((x) => x.id === id);
@@ -51,13 +63,22 @@ export default function Reports() {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
           <TextInput className="pl-9" placeholder="Cliente, equipamento, nº ou OP" value={q} onChange={setQ} />
         </div>
-        <Select value={status} onChange={setStatus} placeholder="Todos os status" options={(Object.keys(STATUS_LABEL) as ReportStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />
+        <Select value={status} onChange={setStatus} placeholder="Todos os status" options={[
+          { value: 'emitidos', label: 'Emitidos (exceto rascunhos)' },
+          { value: 'pendentes', label: 'Pendentes (rascunho + aguardando)' },
+          ...(Object.keys(STATUS_LABEL) as ReportStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] })),
+        ]} />
         <input type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="De" />
         <input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} aria-label="Até" />
         <Button variant={archived ? 'dark' : 'secondary'} icon={<Archive className="h-4 w-4" />} onClick={() => setArchived(!archived)}>
           {archived ? 'Arquivados' : 'Ativos'}
         </Button>
       </div>
+      {hasFilter && (
+        <div className="-mt-2 mb-4 flex justify-end">
+          <button type="button" className="text-sm font-semibold text-brand-600 hover:underline" onClick={() => setSp(archived ? { arquivados: '1' } : {}, { replace: true })}>Limpar filtros</button>
+        </div>
+      )}
 
       {loading || !data ? <Spinner /> : data.reports.length === 0 ? (
         <div className="card"><Empty icon={<FileText className="h-6 w-6" />} title="Nenhum relatório encontrado" text="Ajuste os filtros ou crie um novo relatório." /></div>

@@ -17,6 +17,9 @@ export default function Dashboard() {
   if (loading || !data) return <Spinner />;
   const { reports, clients, equipments } = data;
   const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const monthFrom = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
+  const monthTo = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate())}`;
   const ym = (d: Date) => `${d.getFullYear()}-${d.getMonth()}`;
   const emitted = reports.filter((r) => r.status !== 'rascunho');
   const thisMonth = reports.filter((r) => ym(new Date(r.data)) === ym(now)).length;
@@ -42,12 +45,12 @@ export default function Dashboard() {
       />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <Stat label="Emitidos" value={emitted.length} icon={<FileText className="h-4 w-4" />} tone="brand" />
-        <Stat label="No mês" value={thisMonth} icon={<CalendarDays className="h-4 w-4" />} />
-        <Stat label="Aprovados" value={approved} icon={<CheckCircle2 className="h-4 w-4" />} tone="ok" />
-        <Stat label="Pendentes" value={pending} icon={<Clock className="h-4 w-4" />} tone="warn" />
-        <Stat label="Clientes" value={clients.length} icon={<Building2 className="h-4 w-4" />} />
-        <Stat label="Equipamentos" value={equipments.length} icon={<Wrench className="h-4 w-4" />} />
+        <Stat label="Emitidos" value={emitted.length} to="/relatorios?status=emitidos" icon={<FileText className="h-4 w-4" />} tone="brand" />
+        <Stat label="No mês" value={thisMonth} to={`/relatorios?de=${monthFrom}&ate=${monthTo}`} icon={<CalendarDays className="h-4 w-4" />} />
+        <Stat label="Aprovados" value={approved} to="/relatorios?status=aprovado" icon={<CheckCircle2 className="h-4 w-4" />} tone="ok" />
+        <Stat label="Pendentes" value={pending} to="/relatorios?status=pendentes" icon={<Clock className="h-4 w-4" />} tone="warn" />
+        <Stat label="Clientes" value={clients.length} to="/clientes" icon={<Building2 className="h-4 w-4" />} />
+        <Stat label="Equipamentos" value={equipments.length} to="/equipamentos" icon={<Wrench className="h-4 w-4" />} />
       </div>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-5">
