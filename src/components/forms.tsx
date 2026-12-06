@@ -1,8 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../data';
 import type { Client, Equipment } from '../types';
-import { maskCNPJ, maskPhone } from '../lib/format';
+import { isValidCNPJ, maskCNPJ, maskPhone } from '../lib/format';
+import { lookupCnpj, type CnpjData } from '../clients/cnpjLookup';
 import { Button, Field, Modal, Select, TextArea, TextInput, useFeedback } from './ui';
+
+type CnpjField = Exclude<keyof CnpjData, 'situacao' | 'fonte'>;
+const CNPJ_FIELDS: CnpjField[] = ['razao_social', 'nome_fantasia', 'responsavel', 'email', 'telefone', 'whatsapp', 'endereco'];
 
 const emptyClient = (): Partial<Client> => ({
   razao_social: '', nome_fantasia: '', cnpj: '', responsavel: '', telefone: '', whatsapp: '', email: '', endereco: '', observacoes: '',
@@ -13,13 +17,88 @@ export function ClientForm({ open, onClose, initial, onSaved }: { open: boolean;
   const [c, setC] = useState<Partial<Client>>(emptyClient());
   const [saving, setSaving] = useState(false);
   useEffect(() => { if (open) setC(initial ? { ...initial } : emptyClient()); }, [open, initial]);
-  const set = (k: keyof Client) => (v: string) => setC((p) => ({ ...p, [k]: v }));
+  const set = (k: keyof Client) => (v: string) => {
+    autoFilled.current.delete(k as CnpjField);
+    setC((p) => ({ ...p, [k]: v }));
+  };
   const emailBad = !!c.email && !/^\S+@\S+\.\S+$/.test(c.email);
-  const cnpjBad = !!c.cnpj && c.cnpj.replace(/\D/g, '').length !== 14;
+  const cnpjDigits = (c.cnpj ?? '').replace(/\D/g, '');
+  const cnpjBad = !!c.cnpj && cnpjDigits.length !== 14;
+  const cnpjInvalid = cnpjDigits.length === 14 && !isValidCNPJ(cnpjDigits);
+
+  // ---------- consulta automática do CNPJ ----------
+  const [lookup, setLookup] = useState<{ state: 'idle' | 'loading' | 'ok' | 'error'; msg?: string }>({ state: 'idle' });
+  const autoFilled = useRef(new Set<CnpjField>());
+  const cRef = useRef(c);
+  cRef.current = c;
+  const lastLooked = useRef('');
+  const abortRef = useRef<AbortController | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    setLookup({ state: 'idle' });
+    autoFilled.current = new Set();
+    lastLooked.current = (initial?.cnpj ?? '').replace(/\D/g, '');
+    return () => abortRef.current?.abort();
+  }, [open, initial]);
+
+  const runLookup = async (d: string, overwrite: boolean) => {
+    abortRef.current?.abort();
+    const ctl = new AbortController();
+    abortRef.current = ctl;
+    lastLooked.current = d;
+    setLookup({ state: 'loading', msg: 'Buscando dados na Receita Federal…' });
+    try {
+      const data = await lookupCnpj(d, ctl.signal);
+      if (ctl.signal.aborted) return;
+      let kept = 0;
+      const p = cRef.current;
+      const next = { ...p };
+      for (const k of CNPJ_FIELDS) {
+        const v = data[k];
+        if (!v) continue;
+        const cur = (p[k] ?? '').trim();
+        if (overwrite || !cur || autoFilled.current.has(k)) {
+          next[k] = v;
+          autoFilled.current.add(k);
+        } else if (cur !== v) kept++;
+      }
+      setC(next);
+      const inativa = data.situacao && data.situacao !== 'ATIVA';
+      setLookup({
+        state: 'ok',
+        msg: `Dados preenchidos pela Receita (${data.fonte})${data.situacao ? ` · situação: ${data.situacao}` : ''}${kept ? ' · campos que você já tinha digitado foram mantidos' : ''}.`,
+      });
+      if (inativa) toast('error', `Atenção: CNPJ com situação ${data.situacao} na Receita Federal.`);
+    } catch (e) {
+      if (ctl.signal.aborted) return;
+      setLookup({ state: 'error', msg: (e as Error).message });
+    }
+  };
+
+  const onCnpj = (v: string) => {
+    const masked = maskCNPJ(v);
+    setC((p) => ({ ...p, cnpj: masked }));
+    const d = masked.replace(/\D/g, '');
+    if (d.length < 14) { abortRef.current?.abort(); if (lookup.state !== 'idle') setLookup({ state: 'idle' }); return; }
+    if (isValidCNPJ(d) && d !== lastLooked.current) void runLookup(d, false);
+  };
+
+  const cnpjHint = lookup.state === 'idle'
+    ? (cnpjDigits.length === 14 && !cnpjInvalid
+      ? <button type="button" className="font-semibold text-brand-600 hover:underline" onClick={(e) => { e.preventDefault(); void runLookup(cnpjDigits, true); }}>Buscar dados na Receita</button>
+      : 'Digite o CNPJ para preencher os dados automaticamente.')
+    : lookup.state === 'loading'
+      ? <span className="text-ink-500">{lookup.msg}</span>
+      : <span className={lookup.state === 'error' ? 'text-bad-700' : 'text-ok-700'}>
+          {lookup.msg}{' '}
+          <button type="button" className="font-semibold text-brand-600 hover:underline" onClick={(e) => { e.preventDefault(); void runLookup(cnpjDigits, true); }}>
+            {lookup.state === 'error' ? 'Tentar de novo' : 'Substituir tudo pelos dados da Receita'}
+          </button>
+        </span>;
 
   const save = async () => {
     if (!c.razao_social?.trim()) return toast('error', 'Informe a razão social.');
-    if (emailBad || cnpjBad) return toast('error', 'Corrija os campos destacados.');
+    if (emailBad || cnpjBad || cnpjInvalid) return toast('error', 'Corrija os campos destacados.');
     setSaving(true);
     try {
       const saved = await api.saveClient(c as Client);
@@ -39,7 +118,7 @@ export function ClientForm({ open, onClose, initial, onSaved }: { open: boolean;
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Razão social *" className="sm:col-span-2"><TextInput value={c.razao_social!} onChange={set('razao_social')} /></Field>
         <Field label="Nome fantasia"><TextInput value={c.nome_fantasia!} onChange={set('nome_fantasia')} /></Field>
-        <Field label="CNPJ" error={cnpjBad ? 'CNPJ incompleto' : null}><TextInput inputMode="numeric" value={c.cnpj!} onChange={(v) => set('cnpj')(maskCNPJ(v))} placeholder="00.000.000/0000-00" /></Field>
+        <Field label="CNPJ" error={cnpjInvalid ? 'CNPJ inválido (dígitos verificadores não conferem)' : null} hint={cnpjHint}><TextInput inputMode="numeric" value={c.cnpj!} onChange={onCnpj} placeholder="00.000.000/0000-00" autoFocus={!initial} /></Field>
         <Field label="Responsável"><TextInput value={c.responsavel!} onChange={set('responsavel')} /></Field>
         <Field label="E-mail" error={emailBad ? 'E-mail inválido' : null}><TextInput type="email" value={c.email!} onChange={set('email')} /></Field>
         <Field label="Telefone"><TextInput inputMode="tel" value={c.telefone!} onChange={(v) => set('telefone')(maskPhone(v))} /></Field>
