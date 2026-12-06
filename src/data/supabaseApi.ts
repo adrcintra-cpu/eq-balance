@@ -269,6 +269,9 @@ export function createSupabaseApi(url: string, key: string): DataApi {
     async setRole(id, role: Role) {
       fail((await sb.from('profiles').update({ role }).eq('id', id)).error);
     },
+    async setReportStatus(id, status, extra = {}) {
+      fail((await sb.from('reports').update({ status, ...extra }).eq('id', id)).error);
+    },
     async setActive(id, ativo) {
       fail((await sb.from('profiles').update({ ativo }).eq('id', id)).error);
     },

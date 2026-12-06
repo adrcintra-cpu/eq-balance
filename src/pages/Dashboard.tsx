@@ -8,7 +8,7 @@ import { useApp } from '../context';
 
 export default function Dashboard() {
   const nav = useNavigate();
-  const { profile } = useApp();
+  const { profile, isAdmin } = useApp();
   const { data, loading } = useLoad(async () => {
     const [reports, clients, equipments] = await Promise.all([api.listReports(), api.listClients(), api.listEquipments()]);
     return { reports, clients, equipments };
@@ -48,7 +48,7 @@ export default function Dashboard() {
         <Stat label="Emitidos" value={emitted.length} to="/relatorios?status=emitidos" icon={<FileText className="h-4 w-4" />} tone="brand" />
         <Stat label="No mês" value={thisMonth} to={`/relatorios?de=${monthFrom}&ate=${monthTo}`} icon={<CalendarDays className="h-4 w-4" />} />
         <Stat label="Aprovados" value={approved} to="/relatorios?status=aprovado" icon={<CheckCircle2 className="h-4 w-4" />} tone="ok" />
-        <Stat label="Pendentes" value={pending} to="/relatorios?status=pendentes" icon={<Clock className="h-4 w-4" />} tone="warn" />
+        <Stat label="Pendentes" value={pending} to={isAdmin ? '/aprovacoes' : '/relatorios?status=pendentes'} icon={<Clock className="h-4 w-4" />} tone="warn" />
         <Stat label="Clientes" value={clients.length} to="/clientes" icon={<Building2 className="h-4 w-4" />} />
         <Stat label="Equipamentos" value={equipments.length} to="/equipamentos" icon={<Wrench className="h-4 w-4" />} />
       </div>

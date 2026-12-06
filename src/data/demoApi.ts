@@ -223,6 +223,9 @@ export function createDemoApi(): DataApi {
     async setArchived(id, archived) {
       write(K.reports, reports().map((r) => (r.id === id ? { ...r, arquivado: archived } : r)));
     },
+    async setReportStatus(id, status, extra = {}) {
+      write(K.reports, reports().map((r) => (r.id === id ? { ...r, status, ...extra } : r)));
+    },
     async deleteReport(id) {
       const r = reports().find((x) => x.id === id);
       if (r?.status === 'aprovado') throw new ApprovedLockError();

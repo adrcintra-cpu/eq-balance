@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Copy, GitBranch, Loader2, Lock, Pencil, Trash2 } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, Copy, GitBranch, Loader2, Lock, Pencil, Trash2 } from 'lucide-react';
 import { api } from '../data';
 import { useApp } from '../context';
 import type { Photo } from '../types';
@@ -76,6 +76,7 @@ export default function ReportView() {
           {locked
             ? <Button variant="secondary" icon={<GitBranch className="h-4 w-4" />} onClick={revise}>Nova revisão</Button>
             : <Button variant="secondary" icon={<Pencil className="h-4 w-4" />} onClick={() => nav(`/relatorios/${r.id}/editar`)}>Editar</Button>}
+          {isAdmin && (r.status === 'aguardando' || r.status === 'rascunho') && <Button icon={<BadgeCheck className="h-4 w-4" />} onClick={() => nav(`/aprovacoes?r=${r.id}`)}>Aprovar</Button>}
           <Button variant="secondary" icon={<Copy className="h-4 w-4" />} onClick={duplicate}>Duplicar</Button>
           {isAdmin && r.status === 'rascunho' && <Button variant="danger" icon={<Trash2 className="h-4 w-4" />} onClick={del}>Excluir</Button>}
         </>}

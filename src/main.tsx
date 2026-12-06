@@ -18,6 +18,7 @@ const Settings = lazy(() => import('./pages/Settings'));
 const VisionPage = lazy(() => import('./vision/VisionPage'));
 const VisionAdmin = lazy(() => import('./vision/VisionAdmin'));
 const ImportClients = lazy(() => import('./clients/ImportClients'));
+const Approvals = lazy(() => import('./pages/Approvals'));
 import NewReport from './pages/NewReport';
 const PortalHome = lazy(() => import('./portal/PortalPages').then((m) => ({ default: m.PortalHome })));
 const PortalLogin = lazy(() => import('./portal/PortalPages').then((m) => ({ default: m.PortalLogin })));
@@ -60,6 +61,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
               <Route element={<Protected><Layout /></Protected>}>
                 <Route index element={<Dashboard />} />
                 <Route path="relatorios" element={<Reports />} />
+                <Route path="aprovacoes" element={<Approvals />} />
                 <Route path="relatorios/novo" element={<NewReport />} />
                 <Route path="relatorios/novo/manual" element={<ReportWizard />} />
                 <Route path="relatorios/novo/ia" element={<VisionPage />} />

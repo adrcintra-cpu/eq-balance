@@ -1,16 +1,18 @@
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Archive, ArchiveRestore, Copy, Eye, FileText, Pencil, Plus, Search } from 'lucide-react';
+import { Archive, ArchiveRestore, BadgeCheck, Copy, Eye, FileText, Pencil, Plus, Search } from 'lucide-react';
 import { api } from '../data';
 import { Button, Empty, PageHeader, Select, Spinner, StatusBadge, TextInput, useFeedback, useLoad } from '../components/ui';
 import { fmtDate } from '../lib/format';
 import { STATUS_LABEL, type ReportStatus } from '../types';
 import { ShareButtons } from '../pdf/ShareButtons';
+import { useApp } from '../context';
 
 type StatusFilter = ReportStatus | 'emitidos' | 'pendentes' | '';
 
 export default function Reports() {
   const nav = useNavigate();
   const { toast, confirm } = useFeedback();
+  const { isAdmin } = useApp();
   // Filtros ficam na URL: os cartões do painel abrem esta tela já filtrada (ex.: ?status=pendentes).
   const [sp, setSp] = useSearchParams();
   const param = (k: string) => sp.get(k) ?? '';
@@ -96,6 +98,7 @@ export default function Reports() {
                 <p className="text-xs text-ink-500">OP {r.op || '—'} · {fmtDate(r.data, true)} · {r.operador}</p>
               </Link>
               <div className="flex flex-wrap items-center gap-1.5">
+                {isAdmin && (r.status === 'aguardando' || r.status === 'rascunho') && <Button size="sm" variant="ghost" className="text-brand-600" icon={<BadgeCheck className="h-4 w-4" />} onClick={() => nav(`/aprovacoes?r=${r.id}`)}>Aprovar</Button>}
                 <Button size="sm" variant="ghost" icon={<Eye className="h-4 w-4" />} onClick={() => nav(`/relatorios/${r.id}`)}>Ver</Button>
                 {r.status !== 'aprovado' && <Button size="sm" variant="ghost" icon={<Pencil className="h-4 w-4" />} onClick={() => nav(`/relatorios/${r.id}/editar`)}>Editar</Button>}
                 <Button size="sm" variant="ghost" icon={<Copy className="h-4 w-4" />} onClick={() => duplicate(r.id)}>Duplicar</Button>

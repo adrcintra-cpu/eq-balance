@@ -1,16 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Building2, ScanLine, ChevronsLeft, ChevronsRight, FileText, FlaskConical, LayoutDashboard, LogOut, Menu, Plus, Settings, Wrench, X,
+  BadgeCheck, Building2, ScanLine, ChevronsLeft, ChevronsRight, FileText, FlaskConical, LayoutDashboard, LogOut, Menu, Plus, Settings, Wrench, X,
 } from 'lucide-react';
 import { useApp } from '../context';
-import { isDemo } from '../data';
+import { api, isDemo } from '../data';
 import { cx } from './ui';
 
 const NAV = [
   { to: '/', label: 'Visão geral', icon: LayoutDashboard, end: true },
   { to: '/relatorios/novo', label: 'Novo relatório', icon: Plus },
   { to: '/relatorios', label: 'Relatórios', icon: FileText, end: true },
+  { to: '/aprovacoes', label: 'Aprovações', icon: BadgeCheck, admin: true },
   { to: '/clientes', label: 'Clientes', icon: Building2 },
   { to: '/equipamentos', label: 'Equipamentos', icon: Wrench },
   { to: '/eq-vision', label: 'Base EQ Vision', icon: ScanLine, admin: true },
@@ -33,6 +34,14 @@ export function Layout() {
   const [moreOpen, setMoreOpen] = useState(false);
   const nav = useNavigate();
   const loc = useLocation();
+  // contador de relatórios aguardando aprovação (administrador)
+  const [pendentes, setPendentes] = useState(0);
+  useEffect(() => {
+    if (!isAdmin) return;
+    let alive = true;
+    api.listReports({ status: 'aguardando' }).then((l) => alive && setPendentes(l.length)).catch(() => {});
+    return () => { alive = false; };
+  }, [isAdmin, loc.pathname]);
   const toggle = () => {
     localStorage.setItem('eqb.sidebar', collapsed ? '0' : '1');
     setCollapsed(!collapsed);
@@ -61,8 +70,12 @@ export function Layout() {
                     ? isActive ? 'bg-brand-600 text-white' : 'bg-brand-500 text-white hover:bg-brand-600'
                     : isActive ? 'bg-ink-800 text-white' : 'text-ink-600 hover:bg-ink-50 hover:text-ink-900',
                 )}>
-                <n.icon className="h-[19px] w-[19px] shrink-0" strokeWidth={1.8} />
+                <span className="relative">
+                  <n.icon className="h-[19px] w-[19px] shrink-0" strokeWidth={1.8} />
+                  {collapsed && n.to === '/aprovacoes' && pendentes > 0 && <span className="absolute -right-1.5 -top-1.5 h-2.5 w-2.5 rounded-full bg-brand-500 ring-2 ring-white" />}
+                </span>
                 {!collapsed && n.label}
+                {!collapsed && n.to === '/aprovacoes' && pendentes > 0 && <span className="num ml-auto rounded-full bg-brand-500 px-2 py-0.5 text-xs font-semibold text-white">{pendentes}</span>}
               </NavLink>
             ))}
           </nav>
@@ -120,7 +133,7 @@ export function Layout() {
               <span className="text-sm font-semibold text-ink-500">{profile?.nome}</span>
               <button onClick={() => setMoreOpen(false)} className="p-2 text-ink-400"><X className="h-5 w-5" /></button>
             </div>
-            {[{ to: '/equipamentos', label: 'Equipamentos', icon: Wrench }, ...(isAdmin ? [{ to: '/eq-vision', label: 'Base EQ Vision', icon: ScanLine }] : []), { to: '/configuracoes', label: 'Configurações', icon: Settings }].map((n) => (
+            {[...(isAdmin ? [{ to: '/aprovacoes', label: pendentes ? `Aprovações (${pendentes})` : 'Aprovações', icon: BadgeCheck }] : []), { to: '/equipamentos', label: 'Equipamentos', icon: Wrench }, ...(isAdmin ? [{ to: '/eq-vision', label: 'Base EQ Vision', icon: ScanLine }] : []), { to: '/configuracoes', label: 'Configurações', icon: Settings }].map((n) => (
               <button key={n.to} onClick={() => { setMoreOpen(false); nav(n.to); }} className="flex h-14 w-full items-center gap-3 rounded-lg px-3 text-base font-medium text-ink-800 hover:bg-ink-50">
                 <n.icon className="h-5 w-5 text-ink-500" /> {n.label}
               </button>

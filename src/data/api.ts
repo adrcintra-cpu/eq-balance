@@ -59,6 +59,8 @@ export interface DataApi {
   listProfiles(): Promise<Profile[]>;
   setRole(id: string, role: Role): Promise<void>;
   setActive(id: string, ativo: boolean): Promise<void>;
+  /** aprovação/reprovação pela seção Aprovações (somente administrador; o banco confere) */
+  setReportStatus(id: string, status: Report['status'], extra?: Partial<Pick<Report, 'data_aprovacao' | 'resp_conferencia'>>): Promise<void>;
 
   // EQ Vision
   /** token para o endpoint do servidor (null no modo demonstrativo) */
