@@ -107,9 +107,9 @@ export async function listAccess(clientId: string): Promise<ClientAccess[]> {
   return (data ?? []) as ClientAccess[];
 }
 
-export async function inviteContact(clientId: string, email: string, nome: string, enviar: boolean) {
+export async function inviteContact(clientId: string, email: string, nome: string, enviar: boolean, link = false) {
   return post<{ ok: boolean; emailed: boolean; email_configurado: boolean; link: string | null }>(
-    '/api/portal/invite', { client_id: clientId, email, nome, enviar }, true);
+    '/api/portal/invite', { client_id: clientId, email, nome, enviar, link }, true);
 }
 
 export async function setAccessActive(a: ClientAccess, ativo: boolean) {

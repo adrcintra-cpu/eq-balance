@@ -64,6 +64,7 @@ export async function handlePortalInvite(input: HandlerInput, env: Env): Promise
   const email = normEmail(b.email);
   const nome = typeof b.nome === 'string' ? b.nome.trim().slice(0, 120) : '';
   const enviar = b.enviar !== false;
+  const querLink = b.link === true; // convite também pelo WhatsApp
 
   const { data: client } = await sb.from('clients').select('id, razao_social, nome_fantasia').eq('id', b.client_id).maybeSingle();
   if (!client) return err(404, 'CLIENTE', 'Cliente não encontrado.');
@@ -110,8 +111,9 @@ export async function handlePortalInvite(input: HandlerInput, env: Env): Promise
   return ok({
     ok: true, user_id: userId, emailed,
     email_configurado: emailConfigured(env),
-    // sem e-mail configurado, o administrador pode mandar o link de primeiro acesso pelo WhatsApp
-    link: emailed ? null : link,
+    // o mesmo link (gerar outro invalidaria o do e-mail) vai para o WhatsApp quando pedido,
+    // ou sempre que o e-mail não saiu
+    link: querLink || !emailed ? link : null,
   });
 }
 
