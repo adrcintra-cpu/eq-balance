@@ -1,7 +1,7 @@
 /** Ficha do cliente → cartão "Área do cliente": contatos com acesso, convite e pré-visualização. */
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Copy, ExternalLink, Globe, Mail, MessageCircle, UserPlus, UserX } from 'lucide-react';
+import { Copy, ExternalLink, Globe, Link2, Mail, MessageCircle, UserPlus, UserX } from 'lucide-react';
 import { isDemo } from '../data';
 import { useApp } from '../context';
 import type { Client } from '../types';
@@ -73,7 +73,22 @@ export function ClientPortalCard({ client }: { client: Client }) {
     if (!(await confirm({ title: 'Remover acesso', text: `${a.email} deixa de ver os relatórios de ${client.nome_fantasia || client.razao_social}.`, confirm: 'Remover', danger: true }))) return;
     try { await removeAccess(a); reload(); toast('ok', 'Acesso removido.'); } catch (e) { toast('error', (e as Error).message); }
   };
-  const copy = async (t: string) => { await navigator.clipboard.writeText(t).catch(() => {}); toast('ok', 'Link copiado.'); };
+  const copy = async (t: string, what = 'Link copiado.') => {
+    try { await navigator.clipboard.writeText(t); toast('ok', what); }
+    catch { window.prompt('Copie o link:', t); }
+  };
+  const [gerando, setGerando] = useState<string | null>(null);
+  // novo link de primeiro acesso para um contato já cadastrado (o anterior deixa de valer)
+  const newLink = async (a: ClientAccess) => {
+    setGerando(a.user_id);
+    try {
+      const r = await inviteContact(client.id, a.email, a.nome, false, true);
+      if (!r.link) throw new Error('Não foi possível gerar o link.');
+      setLink({ email: a.email, url: r.link, fone: (client.whatsapp || client.telefone).replace(/\D/g, '') });
+      await copy(r.link, 'Link de acesso gerado e copiado.');
+    } catch (e) { toast('error', (e as Error).message); } finally { setGerando(null); }
+  };
+  const portalUrl = `${location.origin}/cliente`;
 
   const empresa = client.nome_fantasia || client.razao_social;
   const waHref = (digits: string, quem: string, url: string) => {
@@ -91,7 +106,8 @@ export function ClientPortalCard({ client }: { client: Client }) {
 
       {link && (
         <div className="mt-4 rounded-lg bg-brand-50 p-3 text-sm ring-1 ring-brand-200">
-          <p className="font-semibold text-ink-900">Link de primeiro acesso de {link.email}</p>
+          <p className="font-semibold text-ink-900">Link de acesso de {link.email}</p>
+          <p className="mt-1 break-all rounded bg-white px-2 py-1 font-mono text-xs text-ink-600 ring-1 ring-ink-100">{link.url}</p>
           <p className="mt-0.5 text-xs text-ink-500">Vale por 1 hora e funciona uma vez. Depois, o cliente pede um novo link em /cliente.</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" icon={<Copy className="h-4 w-4" />} onClick={() => copy(link.url)}>Copiar link</Button>
@@ -114,6 +130,7 @@ export function ClientPortalCard({ client }: { client: Client }) {
             </div>
             {isAdmin && (
               <div className="flex gap-1">
+                {a.ativo && <Button size="sm" variant="secondary" icon={<Link2 className="h-4 w-4" />} loading={gerando === a.user_id} onClick={() => newLink(a)}>Link de acesso</Button>}
                 <Button size="sm" variant="ghost" onClick={() => toggle(a)}>{a.ativo ? 'Bloquear' : 'Liberar'}</Button>
                 <Button size="sm" variant="ghost" icon={<UserX className="h-4 w-4" />} onClick={() => remove(a)} aria-label="Remover acesso" />
               </div>
@@ -122,9 +139,13 @@ export function ClientPortalCard({ client }: { client: Client }) {
         ))}
       </ul>
 
-      {isAdmin
-        ? <Button className="mt-3" variant="secondary" icon={<UserPlus className="h-4 w-4" />} onClick={startInvite}>Convidar contato</Button>
-        : <p className="mt-3 text-xs text-ink-400">Somente administradores convidam contatos.</p>}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {isAdmin
+          ? <Button variant="secondary" icon={<UserPlus className="h-4 w-4" />} onClick={startInvite}>Convidar contato</Button>
+          : <p className="text-xs text-ink-400">Somente administradores convidam contatos.</p>}
+        <Button variant="ghost" icon={<Copy className="h-4 w-4" />} onClick={() => copy(portalUrl, 'Endereço da área do cliente copiado.')}>Copiar endereço da área</Button>
+      </div>
+      <p className="mt-2 text-xs text-ink-400"><b>Link de acesso</b>: entra direto, vale 1 hora e funciona uma vez. <b>Endereço da área</b> ({portalUrl.replace(/^https?:\/\//, '')}): fixo, o contato informa o e-mail e recebe o link.</p>
 
       <Modal open={open} onClose={() => setOpen(false)} title="Convidar para a área do cliente"
         footer={<><Button variant="secondary" onClick={() => setOpen(false)}>Cancelar</Button><Button loading={busy} icon={<Mail className="h-4 w-4" />} onClick={invite} disabled={!email.trim()}>Liberar acesso</Button></>}>
